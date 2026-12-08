@@ -4,6 +4,7 @@ import math
 
 from pydantic import ValidationError
 
+from .fortress import fortress_permits
 from .models import Command, Context, Decision, PolicySet
 from .policies import matches_scope
 from .risk import classify_risk
@@ -42,11 +43,13 @@ def evaluate(command: Command | dict, context: Context | dict, policies: PolicyS
         return deny("HOME_MISMATCH", "The command does not belong to this home.", **details)
     if not 0 <= now - context.observed_at <= context.max_age_seconds:
         return deny("STALE_CONTEXT", "The home context is stale or dated in the future.", **details)
-    if context.mode != "normal":
+    if context.mode == "restricted":
         return deny("RESTRICTED_MODE", "Commands are blocked in restricted mode.", **details)
     device = context.devices.get(command.device_id)
     if device is None:
         return deny("UNKNOWN_DEVICE", "The device is not registered.", **details)
+    if context.mode == "fortress" and not fortress_permits(command.action, device.domain):
+        return deny("FORTRESS_MODE", "Only safety actions are allowed in Fortress Mode.", **details)
     capability = device.actions.get(command.action)
     if capability is None:
         return deny("UNSUPPORTED_ACTION", "The device does not advertise this action.", **details)

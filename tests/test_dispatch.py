@@ -46,6 +46,7 @@ REFUSALS = {
     "HOME_MISMATCH": mutate(0, home_id="other"),
     "STALE_CONTEXT": mutate(1, observed_at=0.0),
     "RESTRICTED_MODE": mutate(1, mode="restricted"),
+    "FORTRESS_MODE": mutate(1, mode="fortress"),
     "UNKNOWN_DEVICE": mutate(0, device_id="ghost"),
     "UNSUPPORTED_ACTION": mutate(0, action="unlock"),
     "INVALID_PARAMETERS": mutate(0, params={"brightness": 500}),

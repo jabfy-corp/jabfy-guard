@@ -8,6 +8,7 @@
 - `policies.py`: trusted local JSON configuration and exact scope matching.
 - `risk.py`: conservative action/domain risk catalog.
 - `dispatch.py`: `dispatch_if_allowed`, the only path from a decision to a caller's sender.
+- `fortress.py`: Fortress Mode safe actions, excluded domains, stateless `should_enter_fortress`.
 - `audit.py`: redacted `AuditRecord` and canonical `command_digest`; no storage.
 
 There are no plugins, HTTP server, LLM calls, transport addresses or device secrets.
@@ -35,10 +36,12 @@ the API boundary; this in-process library is not an untrusted JSON transport par
 
 ## Evaluation
 
-Validate inputs; check home, freshness and security mode; resolve device/action;
+Validate inputs; check home, freshness and security mode (`restricted` blocks every
+command, `fortress` keeps only `turn_off` and `lock`, never on an `alarm` device,
+code `FORTRESS_MODE`, checked once the device is resolved); resolve device/action;
 validate exact capability parameters; classify risk; apply explicit denies; block
 sensitive actions; require allow policies; enforce all their constraints and rates.
-No policy can override a capability violation, restricted mode or sensitive-action block.
+No policy can override a capability violation, restricted or Fortress mode, or sensitive-action block.
 
 Deny rules can be conditional on parameters. Their scope must match before their
 parameter conditions are considered. Allow constraints are cumulative across scoped
@@ -92,9 +95,15 @@ possible secret format.
 
 ## V1 limits
 
-No confirmation workflow, persistent counters, automatic Fortress transitions,
-schedule rules, multi-command atomicity, text moderation, replay store or authentication.
-Restricted mode is an explicit caller-owned switch; it is not full Fortress Mode.
+No confirmation workflow, persistent counters, schedule rules, multi-command atomicity,
+text moderation, replay store or authentication.
+Fortress Mode is a context mode set by the caller. `should_enter_fortress(recent_denials,
+threshold=5)` is stateless: the caller counts recent denials, keeps the current mode and
+decides when to leave Fortress; unusable signals answer "enter". Fortress narrows, never
+widens: `lock` on a lock device stays high risk, so outside trusted simulation it is still
+blocked by the sensitive-action rule. An `alarm` device is refused in Fortress for every
+action, even in trusted simulation: turning an alarm off lowers protection. The virtual-home adapter accepts only `normal` and
+`restricted` today; using Fortress there is a separate change in that repository.
 `dispatch_if_allowed` is in-process: it proves a refusal executes nothing only where
 the caller routes dispatch through it; the current Bus still uses its own check.
 Single-command decisions do not guarantee a batch executes atomically. Hardware may fail

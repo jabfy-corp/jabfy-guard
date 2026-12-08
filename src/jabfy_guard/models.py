@@ -70,7 +70,7 @@ class Context(Model):
     home_id: str = Field(min_length=1)
     actor_id: str = Field(min_length=1)
     roles: list[str] = Field(min_length=1)
-    mode: Literal["normal", "restricted"]
+    mode: Literal["normal", "restricted", "fortress"]
     observed_at: FiniteFloat = Field(ge=0)
     max_age_seconds: FiniteFloat = Field(default=30.0, gt=0)
     devices: dict[str, Device]
