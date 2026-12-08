@@ -4,6 +4,7 @@ import math
 
 from pydantic import ValidationError
 
+from .audit import command_digest
 from .fortress import fortress_permits
 from .models import Command, Context, Decision, PolicySet
 from .policies import matches_scope
@@ -81,5 +82,16 @@ def evaluate(command: Command | dict, context: Context | dict, policies: PolicyS
                 return deny("MISSING_RATE_CONTEXT", "Required rate counter is unavailable.", **details)
             if count >= rule.max_per_minute:
                 return deny("RATE_LIMIT", "Command frequency limit reached.", **details)
+    if any(rule.require_confirmation for rule in allowed):
+        confirmation = context.confirmation
+        if confirmation is None:
+            return Decision(status="confirm", code="CONFIRMATION_REQUIRED",
+                            reason="This action needs a confirmation bound to this request.",
+                            correlation_id=command.correlation_id, **details)
+        if (confirmation.correlation_id != command.correlation_id
+                or confirmation.command_digest != command_digest(command)
+                or not 0 <= now - confirmation.confirmed_at <= confirmation.max_age_seconds):
+            return deny("INVALID_CONFIRMATION",
+                        "The confirmation is stale or belongs to another command.", **details)
     return Decision(status="allow", code="ALLOWED", reason="All authorization checks passed.",
                     correlation_id=command.correlation_id, **details)

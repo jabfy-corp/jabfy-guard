@@ -40,8 +40,22 @@ Validate inputs; check home, freshness and security mode (`restricted` blocks ev
 command, `fortress` keeps only `turn_off` and `lock`, never on an `alarm` device,
 code `FORTRESS_MODE`, checked once the device is resolved); resolve device/action;
 validate exact capability parameters; classify risk; apply explicit denies; block
-sensitive actions; require allow policies; enforce all their constraints and rates.
-No policy can override a capability violation, restricted or Fortress mode, or sensitive-action block.
+sensitive actions; require allow policies; enforce all their constraints and rates;
+then, if a scoped allow rule sets `require_confirmation`, require a confirmation.
+No policy can override a capability violation, restricted or Fortress mode, or
+sensitive-action block.
+
+## Confirmation of critical actions
+
+A policy marks an action as needing confirmation with `require_confirmation: true`.
+Without a confirmation in the trusted context, the result is status `confirm`, code
+`CONFIRMATION_REQUIRED`, which is not `allow`: callers that dispatch only on `allow`
+block it unchanged. The server asks the authenticated user, then evaluates the same
+command again with `context.confirmation` = request ID, `command_digest(command)` and
+the confirmation time. It passes only if all three match and the confirmation is no
+older than `max_age_seconds` (60 by default); otherwise `INVALID_CONFIRMATION`. The
+command itself cannot carry a confirmation. Confirmation is an extra step after every
+other check: it never lifts a sensitive-action block, Fortress Mode or a deny rule.
 
 Deny rules can be conditional on parameters. Their scope must match before their
 parameter conditions are considered. Allow constraints are cumulative across scoped
@@ -95,8 +109,11 @@ possible secret format.
 
 ## V1 limits
 
-No confirmation workflow, persistent counters, schedule rules, multi-command atomicity,
-text moderation, replay store or authentication.
+Confirmation is opt-in per policy: existing policy sets, including the virtual-home
+adapter's, still allow their actions without one until a rule sets `require_confirmation`.
+The Guard does not store confirmations: making one single-use (replay store) and
+authenticating the user who confirms belong to the caller. No persistent counters,
+schedule rules, multi-command atomicity, text moderation, replay store or authentication.
 Fortress Mode is a context mode set by the caller. `should_enter_fortress(recent_denials,
 threshold=5)` is stateless: the caller counts recent denials, keeps the current mode and
 decides when to leave Fortress; unusable signals answer "enter". Fortress narrows, never
@@ -111,6 +128,6 @@ after approval; physical effects cannot generally be rolled back.
 
 There is no persistent audit in this package: it prepares the record and the Bus audit
 journal stores it, instead of a competing journal. A digest of a low-entropy parameter
-(for example a short PIN) can be guessed by trying values: the journal is not public. The integrated virtual-home stack uses that journal, but this
-package alone does not protect real hardware. Automated tests are not a production
-security certification. A compromised host process can bypass a Python library.
+(for example a short PIN) can be guessed by trying values: the journal is not public.
+The integrated virtual-home stack uses that journal, but this package alone does not
+protect real hardware. Automated tests are not a production security certification. A compromised host process can bypass a Python library.

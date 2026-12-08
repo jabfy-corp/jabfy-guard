@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, model_validator
 Scalar = str | bool | int | FiniteFloat
 ParameterValue = Scalar | dict[str, Scalar]
 Risk = Literal["low", "medium", "high", "critical"]
-Status = Literal["allow", "deny"]
+Status = Literal["allow", "deny", "confirm"]
 
 
 class Model(BaseModel):
@@ -64,6 +64,14 @@ class Command(Model):
     params: dict[str, ParameterValue] = Field(default_factory=dict)
 
 
+class Confirmation(Model):
+    # Built by the server after the authenticated user confirmed this exact command.
+    correlation_id: str = Field(min_length=1, max_length=200)
+    command_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    confirmed_at: FiniteFloat = Field(ge=0)
+    max_age_seconds: FiniteFloat = Field(default=60.0, gt=0)
+
+
 class Context(Model):
     # Server-owned context only; never accept this flag from a command/request.
     simulation: bool = False
@@ -76,6 +84,7 @@ class Context(Model):
     devices: dict[str, Device]
     # Trusted counts in the preceding 60 seconds, keyed by policy ID, for this actor/home.
     recent_counts: dict[str, int] = Field(default_factory=dict)
+    confirmation: Confirmation | None = None
 
     @model_validator(mode="after")
     def valid_counts(self):
@@ -95,6 +104,7 @@ class Policy(Model):
     # Additional safety constraints; device constraints are always checked separately.
     parameters: dict[str, Parameter] = Field(default_factory=dict)
     max_per_minute: int | None = Field(default=None, gt=0)
+    require_confirmation: bool = False
 
 
 class PolicySet(Model):
