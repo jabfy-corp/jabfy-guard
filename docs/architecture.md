@@ -9,6 +9,11 @@
 - `risk.py`: conservative action/domain risk catalog.
 
 There are no plugins, HTTP server, LLM calls, transport addresses or device secrets.
+`tests/test_no_execution_path.py` enforces this: package modules may import only
+`json`, `math`, `pathlib`, `typing` and `pydantic`, never call `eval`/`exec`/`open`-style
+builtins, the AI-facing `Command` has no authority field, and a `Decision` is frozen
+data. The Guard therefore offers no AI-to-execution path of its own; the path through
+Core and Bus is closed by their admission checks, which this package cannot test.
 Policy IDs are unique within a versioned set. Updating a configuration should assign
 a new version; the operator owns version management. Versions are not signatures.
 
