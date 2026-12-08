@@ -67,6 +67,13 @@ both trusted simulation context and explicit policy permission; critical risk is
 Keep existing Bus bypass defenses until stronger admission checks have tests. Migration
 must be a separate change, with regression tests for manual controls and AI proposals.
 
+## Repository secrets
+
+The package holds no credentials. CI runs gitleaks (pinned release, checksum verified)
+over the full git history, and `tests/test_no_secrets.py` scans tracked files for key
+patterns and `.env` files. Both are pattern-based: they catch common leaks, not every
+possible secret format.
+
 ## V1 limits
 
 No confirmation workflow, persistent counters, automatic Fortress transitions,
