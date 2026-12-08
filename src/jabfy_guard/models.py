@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, model_validator
 Scalar = str | bool | int | FiniteFloat
 ParameterValue = Scalar | dict[str, Scalar]
 Risk = Literal["low", "medium", "high", "critical"]
+Status = Literal["allow", "deny"]
 
 
 class Model(BaseModel):
@@ -108,7 +109,7 @@ class PolicySet(Model):
 
 
 class Decision(Model):
-    status: Literal["allow", "deny"]
+    status: Status
     code: str
     reason: str
     correlation_id: str | None = None

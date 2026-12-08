@@ -7,10 +7,12 @@
 - `validation.py`: small scalar capability/constraint language, not arbitrary JSON Schema.
 - `policies.py`: trusted local JSON configuration and exact scope matching.
 - `risk.py`: conservative action/domain risk catalog.
+- `dispatch.py`: `dispatch_if_allowed`, the only path from a decision to a caller's sender.
+- `audit.py`: redacted `AuditRecord` and canonical `command_digest`; no storage.
 
 There are no plugins, HTTP server, LLM calls, transport addresses or device secrets.
 `tests/test_no_execution_path.py` enforces this: package modules may import only
-`json`, `math`, `pathlib`, `typing` and `pydantic`, never call `eval`/`exec`/`open`-style
+`hashlib`, `json`, `math`, `pathlib`, `typing` and `pydantic`, never call `eval`/`exec`/`open`-style
 builtins, the AI-facing `Command` has no authority field, and a `Decision` is frozen
 data. The Guard therefore offers no AI-to-execution path of its own; the path through
 Core and Bus is closed by their admission checks, which this package cannot test.
@@ -64,6 +66,11 @@ both trusted simulation context and explicit policy permission; critical risk is
 5. Persist a redacted decision record before dispatch. Audit failure, Guard exception
    or any non-allow result blocks dispatch. Record execution outcome separately using
    the correlation ID. Do not log secrets or entire model prompts.
+   `audit_record(command, decision, evaluated_at=now)` prepares that record: request ID,
+   status, code, reason, risk, policy version and IDs, target home/device/action, the
+   SHA-256 digest of the canonical command and the evaluation time. Parameter values
+   are left out; the digest binds the record to them. The Bus writes the record; the
+   Guard does not. An unusable decision or clock raises, which must block dispatch.
    `dispatch_if_allowed(decision, send)` is the gate for this step: it calls `send`
    only for a `Decision` instance whose status is `allow`, and returns `None` without
    calling it for every refusal or for a look-alike value such as `{"status": "allow"}`.
@@ -93,7 +100,8 @@ the caller routes dispatch through it; the current Bus still uses its own check.
 Single-command decisions do not guarantee a batch executes atomically. Hardware may fail
 after approval; physical effects cannot generally be rolled back.
 
-There is no persistent audit in this package: reuse the Bus audit instead of creating
-a competing journal. The integrated virtual-home stack uses that journal, but this
+There is no persistent audit in this package: it prepares the record and the Bus audit
+journal stores it, instead of a competing journal. A digest of a low-entropy parameter
+(for example a short PIN) can be guessed by trying values: the journal is not public. The integrated virtual-home stack uses that journal, but this
 package alone does not protect real hardware. Automated tests are not a production
 security certification. A compromised host process can bypass a Python library.

@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from jabfy_guard import Command, Decision, evaluate
 
 PACKAGE = Path(__file__).resolve().parents[1] / "src" / "jabfy_guard"
-ALLOWED_IMPORTS = {"json", "math", "pathlib", "typing", "pydantic"}
+ALLOWED_IMPORTS = {"hashlib", "json", "math", "pathlib", "typing", "pydantic"}
 FORBIDDEN_CALLS = {"eval", "exec", "compile", "__import__", "open", "getattr", "setattr"}
 
 
