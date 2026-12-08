@@ -64,6 +64,10 @@ both trusted simulation context and explicit policy permission; critical risk is
 5. Persist a redacted decision record before dispatch. Audit failure, Guard exception
    or any non-allow result blocks dispatch. Record execution outcome separately using
    the correlation ID. Do not log secrets or entire model prompts.
+   `dispatch_if_allowed(decision, send)` is the gate for this step: it calls `send`
+   only for a `Decision` instance whose status is `allow`, and returns `None` without
+   calling it for every refusal or for a look-alike value such as `{"status": "allow"}`.
+   It does not prove authenticity: any in-process code can build `Decision(status="allow")`.
 6. Only the trusted execution coordinator can admit an approved command. Never accept
    a client-supplied `allow` result or rely on a forgeable `command.approved` label.
    Authenticate boundaries and bind admission to the exact command, with expiry and
@@ -84,6 +88,8 @@ possible secret format.
 No confirmation workflow, persistent counters, automatic Fortress transitions,
 schedule rules, multi-command atomicity, text moderation, replay store or authentication.
 Restricted mode is an explicit caller-owned switch; it is not full Fortress Mode.
+`dispatch_if_allowed` is in-process: it proves a refusal executes nothing only where
+the caller routes dispatch through it; the current Bus still uses its own check.
 Single-command decisions do not guarantee a batch executes atomically. Hardware may fail
 after approval; physical effects cannot generally be rolled back.
 
