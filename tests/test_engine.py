@@ -30,10 +30,15 @@ def test_allow_and_traceability(inputs):
     assert result.correlation_id == "request-1"
 
 
-@pytest.mark.parametrize("value", [True, 50.0, "50", -1, 101, None, [], {}, float("nan"), float("inf")])
-def test_invalid_parameter_values(inputs, value):
+@pytest.mark.parametrize("value,code", [(True, "INVALID_PARAMETERS"), (50.0, "INVALID_PARAMETERS"),
+    ("50", "INVALID_PARAMETERS"), (-1, "INVALID_PARAMETERS"), (101, "INVALID_PARAMETERS"),
+    (None, None), ([], None), ({}, "INVALID_PARAMETERS"), (float("nan"), None), (float("inf"), None)])
+def test_invalid_parameter_values(inputs, value, code):
     inputs[0]["params"]["brightness"] = value
-    assert not evaluate(*inputs, now=101.0).allowed
+    result = evaluate(*inputs, now=101.0)
+    assert not result.allowed
+    if code:
+        assert result.code == code
 
 
 @pytest.mark.parametrize("params", [{}, {"brightness": 50, "target": "mqtt://evil"}])

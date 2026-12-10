@@ -19,19 +19,28 @@ def decision(simulation=False, permission=False, action="unlock", params=None, p
 @pytest.mark.parametrize("simulation,permission,allowed", [(False, False, False),
     (False, True, False), (True, False, False), (True, True, True)])
 def test_sensitive_permission_is_only_for_trusted_simulation(simulation, permission, allowed):
-    assert decision(simulation, permission).allowed is allowed
+    result = decision(simulation, permission)
+    assert result.allowed is allowed
+    assert result.code == ("ALLOWED" if allowed else "SENSITIVE_ACTION_BLOCKED")
 
 
-@pytest.mark.parametrize("color,allowed", [({"r": 10, "g": 20, "b": 30}, True),
-    ({"r": True, "g": 20, "b": 30}, False), ({"r": 256, "g": 20, "b": 30}, False),
-    ({"r": 1, "g": 2}, False), ({"r": 1, "g": 2, "b": 3, "extra": 0}, False),
-    ({"r": float("nan"), "g": 2, "b": 3}, False)])
-def test_rgb_strict_contract(color, allowed):
+@pytest.mark.parametrize("color,allowed,code", [({"r": 10, "g": 20, "b": 30}, True, "ALLOWED"),
+    ({"r": True, "g": 20, "b": 30}, False, "INVALID_PARAMETERS"),
+    ({"r": 256, "g": 20, "b": 30}, False, "INVALID_PARAMETERS"),
+    ({"r": 1, "g": 2}, False, "INVALID_PARAMETERS"),
+    ({"r": 1, "g": 2, "b": 3, "extra": 0}, False, "INVALID_PARAMETERS"),
+    ({"r": float("nan"), "g": 2, "b": 3}, False, None)])
+def test_rgb_strict_contract(color, allowed, code):
     parameters = {"color": {"type": "object", "properties": {
         key: {"type": "integer", "minimum": 0, "maximum": 255} for key in "rgb"
     }}}
-    assert decision(action="set_color", params={"color": color}, parameters=parameters).allowed is allowed
+    result = decision(action="set_color", params={"color": color}, parameters=parameters)
+    assert result.allowed is allowed
+    if code:
+        assert result.code == code
 
 
 def test_unknown_critical_action_cannot_be_enabled_for_simulation():
-    assert not decision(True, True, action="unknown").allowed
+    result = decision(True, True, action="unknown")
+    assert not result.allowed
+    assert result.code == "SENSITIVE_ACTION_BLOCKED"
