@@ -29,15 +29,14 @@ def test_sensitive_permission_is_only_for_trusted_simulation(simulation, permiss
     ({"r": 256, "g": 20, "b": 30}, False, "INVALID_PARAMETERS"),
     ({"r": 1, "g": 2}, False, "INVALID_PARAMETERS"),
     ({"r": 1, "g": 2, "b": 3, "extra": 0}, False, "INVALID_PARAMETERS"),
-    ({"r": float("nan"), "g": 2, "b": 3}, False, None)])
+    ({"r": float("nan"), "g": 2, "b": 3}, False, "INVALID_PARAMETERS")])
 def test_rgb_strict_contract(color, allowed, code):
     parameters = {"color": {"type": "object", "properties": {
         key: {"type": "integer", "minimum": 0, "maximum": 255} for key in "rgb"
     }}}
     result = decision(action="set_color", params={"color": color}, parameters=parameters)
     assert result.allowed is allowed
-    if code:
-        assert result.code == code
+    assert result.code == code
 
 
 def test_unknown_critical_action_cannot_be_enabled_for_simulation():
