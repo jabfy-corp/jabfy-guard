@@ -24,7 +24,11 @@ def evaluate(command: Command | dict, context: Context | dict, policies: PolicyS
 
     try:
         command = validated(Command, command)
-    except (ValidationError, ValueError, TypeError):
+    except ValidationError as error:
+        if all(e["loc"][:1] == ("params",) for e in error.errors()):
+            return Decision(status="deny", code="INVALID_PARAMETERS", reason="Invalid parameter values.")
+        return Decision(status="deny", code="INVALID_COMMAND", reason="Invalid command.")
+    except (ValueError, TypeError):
         return Decision(status="deny", code="INVALID_COMMAND", reason="Invalid command.")
 
     def deny(code, reason, **details):
