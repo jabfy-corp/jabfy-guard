@@ -69,6 +69,7 @@ print(decision.model_dump())
 - Device parameters are an exact allowlist. Unknown/missing parameters are rejected.
 - Policy parameters add bounds/choices to device constraints. An optional absent
   parameter satisfies its constraint; a required absent parameter does not.
+- A parameter value outside its type (`None`, list, `nan`, `inf`) is denied with `INVALID_PARAMETERS`; any other malformed command with `INVALID_COMMAND`.
 - Types are strict: `true`, `1`, `1.0` and `"1"` are not interchangeable integers.
   Finite scalars and one-level objects of scalars (e.g. bounded RGB) are supported.
   Object properties are an exact allowlist; deeper objects, arrays and scripts are rejected.
